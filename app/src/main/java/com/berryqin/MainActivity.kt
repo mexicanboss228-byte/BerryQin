@@ -2,6 +2,7 @@ package com.berryqin
 
 import android.Manifest
 import android.app.Activity
+import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -92,6 +93,47 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun isQinBerryDefaultHome(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
+        val roleManager = getSystemService(RoleManager::class.java) ?: return false
+        return roleManager.isRoleAvailable(RoleManager.ROLE_HOME) &&
+            roleManager.isRoleHeld(RoleManager.ROLE_HOME)
+    }
+
+    private fun getHomeSetupPrompt(): String? {
+        return when {
+            !isQinBerryDefaultHome() -> "НАЗНАЧИТЬ QINBERRY ГЛАВНЫМ ЭКРАНОМ"
+            !Settings.canDrawOverlays(this) -> "ВКЛЮЧИТЬ БЛОКИРОВКУ QINBERRY"
+            else -> null
+        }
+    }
+
+    private fun performHomeSetupAction() {
+        if (!isQinBerryDefaultHome()) {
+            requestDefaultHomeRole()
+        } else {
+            requestOverlayPermission()
+        }
+    }
+
+    private fun requestDefaultHomeRole() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val roleManager = getSystemService(RoleManager::class.java)
+                if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_HOME)) {
+                    startActivityForResult(
+                        roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME),
+                        REQUEST_HOME_ROLE
+                    )
+                    return
+                }
+            }
+            startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Выбери QinBerry в настройках приложения Домашний экран", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun requestOverlayPermission() {
         if (Settings.canDrawOverlays(this)) {
             startLockServiceWhenAllowed()
@@ -119,8 +161,8 @@ class MainActivity : Activity() {
             context = this,
             apps = apps,
             initialSelection = selected,
-            showLockPermissionBanner = !Settings.canDrawOverlays(this),
-            onEnableLockPermission = { requestOverlayPermission() },
+            setupPrompt = getHomeSetupPrompt(),
+            onSetupAction = { performHomeSetupAction() },
             onOpen = { index ->
                 selected = index
                 openSelectedApp()
@@ -316,7 +358,8 @@ class MainActivity : Activity() {
 
     private fun handleHomeKey(action: KeyAction): Boolean {
         when (action) {
-            KeyAction.BACK -> return super.onKeyDown(KeyEvent.KEYCODE_BACK, null)
+            // The launcher is the root screen. BACK must never finish it or reveal stock Home.
+            KeyAction.BACK -> return true
             KeyAction.CALL -> {
                 phoneNumber = ""
                 renderPhone()
@@ -340,7 +383,17 @@ class MainActivity : Activity() {
         }
     }
 
+    @Deprecated("Handled by the QinBerry screen router")
+    override fun onBackPressed() {
+        when (screen) {
+            Screen.HOME, Screen.LOCKED -> Unit
+            Screen.PHONE -> handlePhoneKey(KeyAction.BACK, null)
+            Screen.CONTACTS -> renderHome()
+        }
+    }
+
     companion object {
+        private const val REQUEST_HOME_ROLE = 43
         const val EXTRA_SHOW_HOME = "com.berryqin.extra.SHOW_HOME"
         private const val REQUEST_CALL_PERMISSION = 41
         private const val REQUEST_CONTACTS_PERMISSION = 42
