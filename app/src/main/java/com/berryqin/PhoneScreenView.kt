@@ -10,7 +10,7 @@ import android.widget.TextView
 
 class PhoneScreenView(context: Context, number: String) : LinearLayout(context) {
     private val numberText: TextView
-    private val foreground = Color.rgb(238, 243, 248)
+    private val numberColor = Color.rgb(238, 243, 248)
     private val muted = Color.rgb(139, 153, 170)
     private val backgroundColor = Color.rgb(8, 11, 16)
     private val accent = Color.rgb(91, 220, 151)
@@ -30,7 +30,7 @@ class PhoneScreenView(context: Context, number: String) : LinearLayout(context) 
 
         numberText = TextView(context).apply {
             text = number.ifEmpty { " " }
-            setTextColor(foreground)
+            setTextColor(numberColor)
             textSize = 34f
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             gravity = Gravity.CENTER
