@@ -95,3 +95,4 @@ class LockScreenActivity : Activity() {
         }
         finish()
 }
+}
