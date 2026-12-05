@@ -21,6 +21,8 @@ class HomeScreenView(
     context: Context,
     private val apps: List<AppEntry>,
     initialSelection: Int,
+    private val showLockPermissionBanner: Boolean,
+    private val onEnableLockPermission: () -> Unit,
     private val onOpen: (Int) -> Unit
 ) : LinearLayout(context) {
     private val backgroundColor = Color.rgb(8, 11, 16)
@@ -110,6 +112,18 @@ class HomeScreenView(
 
         scrollView.addView(grid)
         addView(scrollView, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        if (showLockPermissionBanner) {
+            addView(TextView(context).apply {
+                text = "ВКЛЮЧИТЬ БЛОКИРОВКУ QINBERRY"
+                setTextColor(primaryText)
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setPadding(dp(8), dp(10), dp(8), dp(10))
+                background = ColorDrawable(selectedColor)
+                setOnClickListener { onEnableLockPermission() }
+            }, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
 
         addView(TextView(context).apply {
             text = "ДЖОЙСТИК — НАВИГАЦИЯ     OK — ОТКРЫТЬ"
