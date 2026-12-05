@@ -11,7 +11,7 @@ class AppRepository(private val packageManager: PackageManager) {
         val resolved: List<ResolveInfo> = packageManager.queryIntentActivities(launcherIntent, 0)
         val packages = HashSet<String>()
 
-        return resolved
+        val systemApps = resolved
             .sortedBy { it.loadLabel(packageManager).toString().lowercase(Locale.getDefault()) }
             .mapNotNull { info ->
                 val packageName = info.activityInfo?.packageName ?: return@mapNotNull null
@@ -27,5 +27,16 @@ class AppRepository(private val packageManager: PackageManager) {
                     icon = info.loadIcon(packageManager)
                 )
             }
+
+        val phoneApp = AppEntry(
+            title = "Телефон",
+            packageName = "com.berryqin.internal.phone",
+            launchIntent = Intent().setClassName(
+                packageManager.applicationInfo.packageName,
+                PhoneAppActivity::class.java.name
+            ),
+            icon = packageManager.getDefaultActivityIcon()
+        )
+        return listOf(phoneApp) + systemApps
     }
 }
