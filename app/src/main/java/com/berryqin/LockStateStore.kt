@@ -16,4 +16,11 @@ class LockStateStore(context: Context) {
     fun setLockServiceEnabled(enabled: Boolean) {
         preferences.edit().putBoolean("lock_service_enabled", enabled).apply()
     }
+
+    fun setLastSystemCloseReason(reason: String) {
+        preferences.edit().putString("last_system_close_reason", reason).apply()
+    }
+
+    fun getLastSystemCloseReason(): String =
+        preferences.getString("last_system_close_reason", "ещё не зафиксировано") ?: "ещё не зафиксировано"
 }
