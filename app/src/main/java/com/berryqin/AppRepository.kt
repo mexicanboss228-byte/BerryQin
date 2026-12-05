@@ -32,7 +32,7 @@ class AppRepository(private val packageManager: PackageManager) {
             title = "Телефон",
             packageName = "com.berryqin.internal.phone",
             launchIntent = Intent().setClassName(
-                packageManager.applicationInfo.packageName,
+                "com.berryqin",
                 PhoneAppActivity::class.java.name
             ),
             icon = packageManager.getDefaultActivityIcon()
