@@ -81,18 +81,17 @@ class LockScreenActivity : Activity() {
     }
 
     private fun returnToHome() {
-        finish()
-        val home = Intent(Intent.ACTION_MAIN)
-            .addCategory(Intent.CATEGORY_HOME)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        val home = Intent(this, MainActivity::class.java).apply {
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
+            putExtra(MainActivity.EXTRA_SHOW_HOME, true)
+        }
         try {
             startActivity(home)
         } catch (_: Exception) {
-            val launch = packageManager.getLaunchIntentForPackage(packageName)
-                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (launch != null) {
-                try { startActivity(launch) } catch (_: Exception) { }
-            }
         }
-    }
+        finish()
 }
