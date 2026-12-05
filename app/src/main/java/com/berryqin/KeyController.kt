@@ -2,10 +2,6 @@ package com.berryqin
 
 import android.view.KeyEvent
 
-enum class KeyAction {
-    BACK, CALL, DIGIT, STAR, POUND, LEFT, RIGHT, UP, DOWN, OK, OTHER
-}
-
 data class KeyCommand(val action: KeyAction, val digit: Char? = null)
 
 /** Единственная точка преобразования физических Android keyCode в команды QinBerry. */
