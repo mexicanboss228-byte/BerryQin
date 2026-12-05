@@ -10,4 +10,10 @@ class LockStateStore(context: Context) {
     fun setLocked(locked: Boolean) {
         preferences.edit().putBoolean("screen_locked", locked).apply()
     }
+
+    fun isLockServiceEnabled(): Boolean = preferences.getBoolean("lock_service_enabled", false)
+
+    fun setLockServiceEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean("lock_service_enabled", enabled).apply()
+    }
 }
