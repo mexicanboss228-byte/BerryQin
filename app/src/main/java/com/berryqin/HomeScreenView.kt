@@ -113,15 +113,15 @@ class HomeScreenView(
         scrollView.addView(grid)
         addView(scrollView, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        if (showLockPermissionBanner) {
+        if (setupPrompt != null) {
             addView(TextView(context).apply {
-                text = "ВКЛЮЧИТЬ БЛОКИРОВКУ QINBERRY"
+                text = setupPrompt
                 setTextColor(primaryText)
                 textSize = 11f
                 gravity = Gravity.CENTER
                 setPadding(dp(8), dp(10), dp(8), dp(10))
                 background = ColorDrawable(selectedColor)
-                setOnClickListener { onEnableLockPermission() }
+                setOnClickListener { onSetupAction() }
             }, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
 
