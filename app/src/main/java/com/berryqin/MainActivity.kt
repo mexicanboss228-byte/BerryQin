@@ -50,13 +50,15 @@ class MainActivity : Activity() {
     }
     private var selected = 0
     private var phoneNumber = ""
+    private val keyController = KeyController()
+    private val gridNavigator = AppGridNavigator(columns = 3)
 
     private data class AppEntry(val title: String, val intent: Intent, val icon: android.graphics.drawable.Drawable)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyDarkWindow()
-        registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+        registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF), Context.RECEIVER_NOT_EXPORTED)
         loadApps()
         renderHome()
     }
@@ -286,61 +288,48 @@ class MainActivity : Activity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        val command = keyController.map(keyCode)
+
+        // Пока включён внутренний экран блокировки, принимаем только '*'.
         if (locked || screen == Screen.LOCKED) {
-            if (keyCode == KeyEvent.KEYCODE_STAR) {
+            if (command.action == KeyAction.STAR) {
                 locked = false
                 loadApps()
                 renderHome()
             }
             return true
         }
+
         if (screen == Screen.PHONE) {
-            when (keyCode) {
-                KeyEvent.KEYCODE_BACK -> {
+            when (command.action) {
+                KeyAction.BACK -> {
                     if (phoneNumber.isNotEmpty()) {
                         phoneNumber = phoneNumber.dropLast(1)
                         updatePhoneNumber()
                     } else renderHome()
                     return true
                 }
-                KeyEvent.KEYCODE_CALL -> { makeCall(); return true }
-                in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> {
-                    phoneNumber += (keyCode - KeyEvent.KEYCODE_0).toString()
+                KeyAction.CALL, KeyAction.OK -> { makeCall(); return true }
+                KeyAction.DIGIT -> {
+                    phoneNumber += command.digit
                     updatePhoneNumber()
                     return true
                 }
-                KeyEvent.KEYCODE_STAR -> { phoneNumber += "*"; updatePhoneNumber(); return true }
-                KeyEvent.KEYCODE_POUND -> { phoneNumber += "#"; updatePhoneNumber(); return true }
-                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { makeCall(); return true }
+                KeyAction.STAR -> { phoneNumber += "*"; updatePhoneNumber(); return true }
+                KeyAction.POUND -> { phoneNumber += "#"; updatePhoneNumber(); return true }
+                else -> Unit
             }
-        } else {
-            when (keyCode) {
-                KeyEvent.KEYCODE_BACK -> return super.onKeyDown(keyCode, event)
-                KeyEvent.KEYCODE_CALL -> { phoneNumber = ""; renderPhone(); return true }
-                KeyEvent.KEYCODE_DPAD_LEFT -> {
-                    if (selected % 3 > 0) selected--
+        } else if (screen == Screen.HOME) {
+            when (command.action) {
+                KeyAction.BACK -> return super.onKeyDown(keyCode, event)
+                KeyAction.CALL -> { phoneNumber = ""; renderPhone(); return true }
+                KeyAction.LEFT, KeyAction.RIGHT, KeyAction.UP, KeyAction.DOWN -> {
+                    selected = gridNavigator.move(selected, entries.size, command.action)
                     updateGridSelection()
                     return true
                 }
-                KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                    if (selected % 3 < 2 && selected + 1 < entries.size) selected++
-                    updateGridSelection()
-                    return true
-                }
-                KeyEvent.KEYCODE_DPAD_UP -> {
-                    selected = (selected - 3).coerceAtLeast(0)
-                    updateGridSelection()
-                    return true
-                }
-                KeyEvent.KEYCODE_DPAD_DOWN -> {
-                    selected = (selected + 3).coerceAtMost((entries.size - 1).coerceAtLeast(0))
-                    updateGridSelection()
-                    return true
-                }
-                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                    openSelectedApp()
-                    return true
-                }
+                KeyAction.OK -> { openSelectedApp(); return true }
+                else -> Unit
             }
         }
         return super.onKeyDown(keyCode, event)
