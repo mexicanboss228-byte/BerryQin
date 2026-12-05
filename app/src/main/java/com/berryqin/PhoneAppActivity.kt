@@ -66,7 +66,12 @@ class PhoneAppActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = bg
         window.navigationBarColor = Color.rgb(4, 6, 10)
-        renderMenu()
+        val incoming = intent?.data
+        if (intent?.action == Intent.ACTION_SENDTO && incoming != null) {
+            renderCompose(incoming.schemeSpecificPart.orEmpty())
+        } else {
+            renderMenu()
+        }
     }
 
     override fun onResume() {
@@ -260,7 +265,7 @@ class PhoneAppActivity : Activity() {
                 val body = cursor.getColumnIndexOrThrow(Telephony.Sms.BODY)
                 val type = cursor.getColumnIndexOrThrow(Telephony.Sms.TYPE)
                 val date = cursor.getColumnIndexOrThrow(Telephony.Sms.DATE)
-                while (cursor.moveToNext() && result.size < 2000) {
+                while (cursor.moveToNext()) {
                     result.add(
                         SmsMessageRecord(
                             id = cursor.getLong(id),
