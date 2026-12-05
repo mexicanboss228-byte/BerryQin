@@ -16,7 +16,7 @@ import java.util.Date
 import java.util.Locale
 
 class MainActivity : Activity() {
-    private val background = Color.rgb(8, 11, 16)
+    private val screenBackground = Color.rgb(8, 11, 16)
     private val panel = Color.rgb(18, 24, 33)
     private val white = Color.rgb(238, 243, 248)
     private val muted = Color.rgb(139, 153, 170)
@@ -32,8 +32,8 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = background
-        window.navigationBarColor = background
+        window.statusBarColor = screenBackground
+        window.navigationBarColor = screenBackground
         loadApps()
         render()
     }
@@ -75,7 +75,7 @@ class MainActivity : Activity() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(14), dp(18), dp(12))
-            setBackgroundColor(background)
+            setBackgroundColor(screenBackground)
             isFocusableInTouchMode = true
         }
 
@@ -134,7 +134,7 @@ class MainActivity : Activity() {
                 textSize = 16f
                 setTextColor(if (index == selected) white else muted)
                 setPadding(dp(12), dp(13), dp(12), dp(13))
-                setBackgroundColor(if (index == selected) panel else background)
+                setBackgroundColor(if (index == selected) panel else screenBackground)
                 setOnClickListener {
                     selected = index
                     launchSelected()
