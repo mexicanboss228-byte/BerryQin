@@ -192,7 +192,17 @@ class MainActivity : Activity() {
             'm' to '6','n' to '6','o' to '6','p' to '7','q' to '7','r' to '7','s' to '7',
             't' to '8','u' to '8','v' to '8','w' to '9','x' to '9','y' to '9','z' to '9'
         )
-        return value.lowercase(Locale.ROOT).mapNotNull { map[it] }.joinToString("")
+        val russian = mapOf(
+            'а' to '2','б' to '2','в' to '2','г' to '2',
+            'д' to '3','е' to '3','ё' to '3','ж' to '3','з' to '3',
+            'и' to '4','й' to '4','к' to '4','л' to '4',
+            'м' to '5','н' to '5','о' to '5','п' to '5',
+            'р' to '6','с' to '6','т' to '6','у' to '6',
+            'ф' to '7','х' to '7','ц' to '7','ч' to '7',
+            'ш' to '8','щ' to '8','ъ' to '8','ы' to '8',
+            'ь' to '9','э' to '9','ю' to '9','я' to '9'
+        )
+        return value.lowercase(Locale.ROOT).mapNotNull { map[it] ?: russian[it] }.joinToString("")
     }
 
     private fun openSelected(list: List<AppEntry>) {
