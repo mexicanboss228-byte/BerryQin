@@ -42,6 +42,17 @@ class MainActivity : Activity() {
         if (lockState.isLocked()) renderLock() else renderHome()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_SHOW_HOME, false)) {
+            lockState.setLocked(false)
+            screen = Screen.HOME
+            reloadApps()
+            renderHome()
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         applyDarkWindow()
@@ -328,6 +339,7 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        const val EXTRA_SHOW_HOME = "com.berryqin.extra.SHOW_HOME"
         private const val REQUEST_CALL_PERMISSION = 41
         private const val REQUEST_CONTACTS_PERMISSION = 42
         private const val MAX_PHONE_LENGTH = 32
