@@ -226,21 +226,16 @@ class MainActivity : Activity() {
         val items = listOf(
             "Домашний экран" to homeStatus,
             "Экран блокировки" to overlayStatus,
-            "Проверить блокировку" to "Открыть экран QinBerry вручную"
+            "Проверить блокировку" to "Открыть экран QinBerry вручную",
+            "Последнее системное событие" to lockState.getLastSystemCloseReason()
         )
         val view = SettingsScreenView(this, items, selectedSetting) { index ->
             selectedSetting = index
             when (index) {
                 0 -> requestDefaultHomeRole()
                 1 -> requestOverlayPermission()
-                2 -> {
-                    lockState.setLocked(true)
-                    try {
-                        startActivity(Intent(this, LockScreenActivity::class.java))
-                    } catch (_: Exception) {
-                        renderLock()
-                    }
-                }
+                2 -> openManualLock()
+                3 -> Toast.makeText(this, lockState.getLastSystemCloseReason(), Toast.LENGTH_SHORT).show()
             }
         }
         settingsView = view
@@ -258,7 +253,7 @@ class MainActivity : Activity() {
                 return true
             }
             KeyAction.DOWN -> {
-                selectedSetting = (selectedSetting + 1).coerceAtMost(2)
+                selectedSetting = (selectedSetting + 1).coerceAtMost(3)
                 settingsView?.setSelection(selectedSetting)
                 return true
             }
@@ -266,11 +261,8 @@ class MainActivity : Activity() {
                 when (selectedSetting) {
                     0 -> requestDefaultHomeRole()
                     1 -> requestOverlayPermission()
-                    2 -> {
-                        lockState.setLocked(true)
-                        try { startActivity(Intent(this, LockScreenActivity::class.java)) }
-                        catch (_: Exception) { renderLock() }
-                    }
+                    2 -> openManualLock()
+                    3 -> Toast.makeText(this, lockState.getLastSystemCloseReason(), Toast.LENGTH_SHORT).show()
                 }
                 return true
             }
@@ -310,6 +302,7 @@ class MainActivity : Activity() {
             }
         }
         contactsView = view
+        settingsView = null
         setContentView(view)
         view.setSelection(selectedContact)
         view.requestFocus()
