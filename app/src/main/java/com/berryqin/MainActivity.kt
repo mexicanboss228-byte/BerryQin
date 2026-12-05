@@ -6,11 +6,15 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.View
 import android.view.ViewGroup
+import android.widget.GridLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -21,39 +25,47 @@ import java.util.Locale
 
 class MainActivity : Activity() {
     private val bg = Color.rgb(8, 11, 16)
-    private val panel = Color.rgb(18, 24, 33)
+    private val panel = Color.rgb(22, 29, 39)
+    private val selectedPanel = Color.rgb(34, 55, 75)
     private val white = Color.rgb(238, 243, 248)
     private val muted = Color.rgb(139, 153, 170)
     private val blue = Color.rgb(57, 169, 255)
     private val green = Color.rgb(91, 220, 151)
 
-    private enum class Screen { HOME, APPS, PHONE, SEARCH }
+    private enum class Screen { HOME, PHONE }
     private var screen = Screen.HOME
     private lateinit var root: LinearLayout
-    private lateinit var status: TextView
+    private lateinit var numberView: TextView
     private val entries = mutableListOf<AppEntry>()
-    private val rows = mutableListOf<TextView>()
+    private val appTiles = mutableListOf<View>()
     private var selected = 0
     private var phoneNumber = ""
-    private var searchDigits = ""
-    private var searchResults = listOf<AppEntry>()
 
-    private data class AppEntry(val title: String, val intent: Intent)
+    private data class AppEntry(val title: String, val intent: Intent, val icon: android.graphics.drawable.Drawable)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = bg
-        window.navigationBarColor = bg
+        applyDarkWindow()
         loadApps()
         renderHome()
     }
 
     override fun onResume() {
         super.onResume()
-        if (screen == Screen.HOME || screen == Screen.APPS) {
+        applyDarkWindow()
+        if (screen == Screen.HOME) {
             loadApps()
-            if (screen == Screen.HOME) renderHome() else renderApps()
+            renderHome()
         }
+    }
+
+    private fun applyDarkWindow() {
+        window.setBackgroundDrawable(ColorDrawable(bg))
+        window.statusBarColor = bg
+        window.navigationBarColor = Color.rgb(4, 6, 10)
+        window.decorView.setBackgroundColor(bg)
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = 0
     }
 
     private fun loadApps() {
@@ -64,15 +76,17 @@ class MainActivity : Activity() {
         for (info in apps) {
             val name = info.loadLabel(packageManager).toString()
             val launch = packageManager.getLaunchIntentForPackage(info.activityInfo.packageName) ?: continue
-            if (entries.none { it.title.equals(name, true) }) entries.add(AppEntry(name, launch))
+            if (entries.none { it.title.equals(name, true) }) {
+                entries.add(AppEntry(name, launch, info.loadIcon(packageManager)))
+            }
         }
-        if (selected >= entries.size) selected = (entries.size - 1).coerceAtLeast(0)
+        selected = selected.coerceIn(0, (entries.size - 1).coerceAtLeast(0))
     }
 
-    private fun base(title: String) {
+    private fun createBase(title: String) {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(16), dp(18), dp(12))
+            setPadding(dp(16), dp(12), dp(16), dp(8))
             setBackgroundColor(bg)
             isFocusableInTouchMode = true
         }
@@ -81,141 +95,154 @@ class MainActivity : Activity() {
             setTextColor(blue)
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, 0, 0, dp(14))
+            setPadding(0, 0, 0, dp(8))
         })
-    }
-
-    private fun label(text: String, size: Float = 13f, color: Int = muted) {
-        root.addView(TextView(this).apply {
-            this.text = text
-            setTextColor(color)
-            textSize = size
-            setPadding(0, dp(7), 0, dp(7))
-        })
-    }
-
-    private fun finishScreen() {
-        setContentView(root)
-        root.requestFocus()
     }
 
     private fun renderHome() {
         screen = Screen.HOME
-        base("HOME")
-        label(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()), 42f, white)
-        label(SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date()))
-        label("●  ГОТОВ К РАБОТЕ     ${entries.size} ПРИЛОЖЕНИЙ", 10f, green)
-        label("ЦИФРЫ — ПОИСК T9   •   CALL — ТЕЛЕФОН", 10f)
-        label("OK — ПРИЛОЖЕНИЯ   •   BACK — НАЗАД", 10f)
-        finishScreen()
-    }
-
-    private fun renderApps() {
-        screen = Screen.APPS
-        base("ПРИЛОЖЕНИЯ")
-        rows.clear()
-        val scroll = ScrollView(this)
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        entries.forEachIndexed { index, entry ->
-            val row = TextView(this).apply {
-                text = (if (index == selected) "›  " else "   ") + entry.title
-                textSize = 16f
-                setTextColor(if (index == selected) white else muted)
-                setPadding(dp(12), dp(12), dp(12), dp(12))
-                setBackgroundColor(if (index == selected) panel else bg)
-                rows.add(this)
+        createBase("HOME")
+        root.addView(TextView(this).apply {
+            text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+            setTextColor(white)
+            textSize = 34f
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            setPadding(0, 0, 0, dp(1))
+        })
+        root.addView(TextView(this).apply {
+            text = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date())
+            setTextColor(muted)
+            textSize = 12f
+            setPadding(0, 0, 0, dp(10))
+        })
+        val scroll = ScrollView(this).apply { isFillViewport = true }
+        val grid = GridLayout(this).apply {
+            columnCount = 3
+            alignmentMode = GridLayout.ALIGN_BOUNDS
+            useDefaultMargins = false
+        }
+        appTiles.clear()
+        entries.forEachIndexed { index, app ->
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(5), dp(9), dp(5), dp(8))
+                background = ColorDrawable(if (index == selected) selectedPanel else panel)
+                isFocusable = false
             }
-            list.addView(row)
+            val icon = ImageView(this).apply {
+                setImageDrawable(app.icon)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            tile.addView(icon, LinearLayout.LayoutParams(dp(42), dp(42)))
+            tile.addView(TextView(this).apply {
+                text = app.title
+                setTextColor(if (index == selected) white else muted)
+                textSize = 10f
+                gravity = Gravity.CENTER
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, dp(4), 0, 0)
+            })
+            val params = GridLayout.LayoutParams().apply {
+                width = 0
+                height = dp(84)
+                columnSpec = GridLayout.spec(index % 3, 1f)
+                rowSpec = GridLayout.spec(index / 3)
+                setMargins(dp(3), dp(3), dp(3), dp(3))
+            }
+            grid.addView(tile, params)
+            appTiles.add(tile)
         }
-        scroll.addView(list)
+        scroll.addView(grid)
         root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        label("↑ ↓ ВЫБОР    OK ОТКРЫТЬ    BACK НАЗАД", 10f)
-        finishScreen()
+        root.addView(TextView(this).apply {
+            text = "← ↑ ↓ →  НАВИГАЦИЯ     OK  ОТКРЫТЬ     CALL  ТЕЛЕФОН"
+            setTextColor(green)
+            textSize = 9f
+            setPadding(0, dp(6), 0, 0)
+        })
+        setContentView(root)
+        root.requestFocus()
     }
 
-    private fun refreshAppSelection() {
-        rows.forEachIndexed { i, row ->
-            row.text = (if (i == selected) "›  " else "   ") + entries[i].title
-            row.setTextColor(if (i == selected) white else muted)
-            row.setBackgroundColor(if (i == selected) panel else bg)
+    private fun updateGridSelection() {
+        appTiles.forEachIndexed { index, tile ->
+            tile.background = ColorDrawable(if (index == selected) selectedPanel else panel)
+            val label = (tile as LinearLayout).getChildAt(1) as TextView
+            label.setTextColor(if (index == selected) white else muted)
         }
-        rows.getOrNull(selected)?.let { row ->
-            (row.parent?.parent as? ScrollView)?.smoothScrollTo(0, row.top)
+        appTiles.getOrNull(selected)?.requestFocus()
+    }
+
+    private fun openSelectedApp() {
+        val app = entries.getOrNull(selected) ?: return
+        try {
+            startActivity(app.intent)
+        } catch (_: Exception) {
+            Toast.makeText(this, "Не удалось открыть приложение", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun renderPhone() {
         screen = Screen.PHONE
-        base("ТЕЛЕФОН")
-        label(if (phoneNumber.isEmpty()) "Введите номер" else phoneNumber, 28f, white)
-        label("1       2 ABC     3 DEF", 18f, white)
-        label("4 GHI   5 JKL     6 MNO", 18f, white)
-        label("7 PQRS  8 TUV     9 WXYZ", 18f, white)
-        label("*       0          #", 18f, white)
-        label("CALL — ВЫЗОВ    BACK — УДАЛИТЬ / НАЗАД", 10f, green)
-        finishScreen()
-    }
-
-    private fun renderSearch() {
-        screen = Screen.SEARCH
-        searchResults = if (searchDigits.isEmpty()) entries else entries.filter {
-            t9(it.title).contains(searchDigits)
+        createBase("ТЕЛЕФОН")
+        numberView = TextView(this).apply {
+            text = phoneNumber.ifEmpty { " " }
+            setTextColor(white)
+            textSize = 30f
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            gravity = Gravity.CENTER
+            maxLines = 1
+            setPadding(0, dp(12), 0, dp(18))
         }
-        selected = selected.coerceIn(0, (searchResults.size - 1).coerceAtLeast(0))
-        base("ПОИСК T9")
-        label("ЦИФРЫ: $searchDigits", 28f, white)
-        label("Найдено: ${searchResults.size}", 11f, green)
-        rows.clear()
-        val scroll = ScrollView(this)
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        searchResults.take(30).forEachIndexed { i, entry ->
-            val row = TextView(this).apply {
-                text = (if (i == selected) "›  " else "   ") + entry.title
-                textSize = 16f
-                setTextColor(if (i == selected) white else muted)
-                setPadding(dp(10), dp(8), dp(10), dp(8))
-                setBackgroundColor(if (i == selected) panel else bg)
-                rows.add(this)
+        root.addView(numberView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(68)))
+        val dialGrid = GridLayout(this).apply {
+            columnCount = 3
+            rowCount = 4
+            alignmentMode = GridLayout.ALIGN_BOUNDS
+        }
+        val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#")
+        keys.forEachIndexed { index, key ->
+            val cell = TextView(this).apply {
+                text = key
+                setTextColor(white)
+                textSize = 30f
+                gravity = Gravity.CENTER
+                background = ColorDrawable(panel)
             }
-            list.addView(row)
+            val params = GridLayout.LayoutParams().apply {
+                width = 0
+                height = dp(67)
+                columnSpec = GridLayout.spec(index % 3, 1f)
+                rowSpec = GridLayout.spec(index / 3)
+                setMargins(dp(4), dp(4), dp(4), dp(4))
+            }
+            dialGrid.addView(cell, params)
         }
-        scroll.addView(list)
-        root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        label("OK — ОТКРЫТЬ   BACK — УДАЛИТЬ ЦИФРУ / ВЫХОД", 10f)
-        finishScreen()
+        root.addView(dialGrid, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(TextView(this).apply {
+            text = "CALL  —  ВЫЗОВ       BACK  —  УДАЛИТЬ"
+            setTextColor(green)
+            textSize = 11f
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(4))
+        })
+        setContentView(root)
+        root.requestFocus()
     }
 
-    private fun t9(value: String): String {
-        val map = mapOf(
-            'a' to '2','b' to '2','c' to '2','d' to '3','e' to '3','f' to '3',
-            'g' to '4','h' to '4','i' to '4','j' to '5','k' to '5','l' to '5',
-            'm' to '6','n' to '6','o' to '6','p' to '7','q' to '7','r' to '7','s' to '7',
-            't' to '8','u' to '8','v' to '8','w' to '9','x' to '9','y' to '9','z' to '9'
-        )
-        val russian = mapOf(
-            'а' to '2','б' to '2','в' to '2','г' to '2',
-            'д' to '3','е' to '3','ё' to '3','ж' to '3','з' to '3',
-            'и' to '4','й' to '4','к' to '4','л' to '4',
-            'м' to '5','н' to '5','о' to '5','п' to '5',
-            'р' to '6','с' to '6','т' to '6','у' to '6',
-            'ф' to '7','х' to '7','ц' to '7','ч' to '7',
-            'ш' to '8','щ' to '8','ъ' to '8','ы' to '8',
-            'ь' to '9','э' to '9','ю' to '9','я' to '9'
-        )
-        return value.lowercase(Locale.ROOT).mapNotNull { map[it] ?: russian[it] }.joinToString("")
-    }
-
-    private fun openSelected(list: List<AppEntry>) {
-        if (list.isEmpty() || selected !in list.indices) return
-        try { startActivity(list[selected].intent) }
-        catch (_: Exception) { Toast.makeText(this, "Не удалось открыть приложение", Toast.LENGTH_SHORT).show() }
+    private fun updatePhoneNumber() {
+        if (::numberView.isInitialized) numberView.text = phoneNumber.ifEmpty { " " }
     }
 
     private fun makeCall() {
         if (phoneNumber.isBlank()) return
-        val intent = Intent(Intent.ACTION_CALL, Uri.parse("tel:$phoneNumber"))
+        val callIntent = Intent(Intent.ACTION_CALL, Uri.parse("tel:$phoneNumber"))
         if (checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
-            try { startActivity(intent) } catch (_: Exception) {
+            try {
+                startActivity(callIntent)
+            } catch (_: Exception) {
                 startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phoneNumber")))
             }
         } else {
@@ -229,49 +256,53 @@ class MainActivity : Activity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        when (keyCode) {
-            KeyEvent.KEYCODE_BACK -> {
-                when (screen) {
-                    Screen.PHONE -> { if (phoneNumber.isNotEmpty()) { phoneNumber = phoneNumber.dropLast(1); renderPhone() } else renderHome() }
-                    Screen.SEARCH -> { if (searchDigits.isNotEmpty()) { searchDigits = searchDigits.dropLast(1); renderSearch() } else renderHome() }
-                    Screen.APPS -> renderHome()
-                    Screen.HOME -> return super.onKeyDown(keyCode, event)
+        if (screen == Screen.PHONE) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_BACK -> {
+                    if (phoneNumber.isNotEmpty()) {
+                        phoneNumber = phoneNumber.dropLast(1)
+                        updatePhoneNumber()
+                    } else renderHome()
+                    return true
                 }
-                return true
-            }
-            KeyEvent.KEYCODE_CALL -> { if (screen != Screen.PHONE) { phoneNumber = ""; renderPhone() } else makeCall(); return true }
-            KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                val count = when (screen) { Screen.APPS -> entries.size; Screen.SEARCH -> searchResults.size; else -> 0 }
-                if (count > 0) { selected = (selected + 1).coerceAtMost(count - 1); if (screen == Screen.APPS) refreshAppSelection() else renderSearch() }
-                return true
-            }
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_LEFT -> {
-                val count = when (screen) { Screen.APPS -> entries.size; Screen.SEARCH -> searchResults.size; else -> 0 }
-                if (count > 0) { selected = (selected - 1).coerceAtLeast(0); if (screen == Screen.APPS) refreshAppSelection() else renderSearch() }
-                return true
-            }
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                when (screen) {
-                    Screen.HOME -> { selected = 0; renderApps() }
-                    Screen.APPS -> openSelected(entries)
-                    Screen.SEARCH -> openSelected(searchResults)
-                    Screen.PHONE -> makeCall()
+                KeyEvent.KEYCODE_CALL -> { makeCall(); return true }
+                in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> {
+                    phoneNumber += (keyCode - KeyEvent.KEYCODE_0).toString()
+                    updatePhoneNumber()
+                    return true
                 }
-                return true
+                KeyEvent.KEYCODE_STAR -> { phoneNumber += "*"; updatePhoneNumber(); return true }
+                KeyEvent.KEYCODE_POUND -> { phoneNumber += "#"; updatePhoneNumber(); return true }
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { makeCall(); return true }
             }
-            in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> {
-                val digit = (keyCode - KeyEvent.KEYCODE_0).toString()
-                when (screen) {
-                    Screen.PHONE -> { phoneNumber += digit; renderPhone() }
-                    Screen.HOME, Screen.APPS -> { searchDigits = digit; selected = 0; renderSearch() }
-                    Screen.SEARCH -> { searchDigits += digit; selected = 0; renderSearch() }
+        } else {
+            when (keyCode) {
+                KeyEvent.KEYCODE_BACK -> return super.onKeyDown(keyCode, event)
+                KeyEvent.KEYCODE_CALL -> { phoneNumber = ""; renderPhone(); return true }
+                KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    if (selected % 3 > 0) selected--
+                    updateGridSelection()
+                    return true
                 }
-                return true
-            }
-            KeyEvent.KEYCODE_STAR, KeyEvent.KEYCODE_POUND -> {
-                if (screen == Screen.PHONE) { phoneNumber += if (keyCode == KeyEvent.KEYCODE_STAR) "*" else "#" ; renderPhone() }
-                else if (screen == Screen.SEARCH) { searchDigits = ""; renderSearch() }
-                return true
+                KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    if (selected % 3 < 2 && selected + 1 < entries.size) selected++
+                    updateGridSelection()
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_UP -> {
+                    selected = (selected - 3).coerceAtLeast(0)
+                    updateGridSelection()
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    selected = (selected + 3).coerceAtMost((entries.size - 1).coerceAtLeast(0))
+                    updateGridSelection()
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                    openSelectedApp()
+                    return true
+                }
             }
         }
         return super.onKeyDown(keyCode, event)
