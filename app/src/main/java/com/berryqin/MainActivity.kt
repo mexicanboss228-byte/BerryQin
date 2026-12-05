@@ -229,7 +229,7 @@ class MainActivity : Activity() {
             "Домашний экран" to homeStatus,
             "Экран блокировки" to overlayStatus,
             "Проверить блокировку" to "Открыть экран QinBerry вручную",
-            "Последнее системное событие" to lockState.getLastSystemCloseReason()
+            "Диагностика событий" to lockState.getDiagnostics()
         )
         val view = SettingsScreenView(this, items, selectedSetting) { index ->
             selectedSetting = index
@@ -237,7 +237,7 @@ class MainActivity : Activity() {
                 0 -> requestDefaultHomeRole()
                 1 -> requestOverlayPermission()
                 2 -> openManualLock()
-                3 -> Toast.makeText(this, lockState.getLastSystemCloseReason(), Toast.LENGTH_SHORT).show()
+                3 -> Toast.makeText(this, lockState.getDiagnostics(), Toast.LENGTH_LONG).show()
             }
         }
         settingsView = view
