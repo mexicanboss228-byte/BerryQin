@@ -34,7 +34,7 @@ class PhoneAppActivity : Activity() {
     private val bg = Color.rgb(8, 11, 16)
     private val panel = Color.rgb(22, 29, 39)
     private val active = Color.rgb(34, 55, 75)
-    private val text = Color.rgb(238, 243, 248)
+    private val foregroundColor = Color.rgb(238, 243, 248)
     private val muted = Color.rgb(139, 153, 170)
     private val green = Color.rgb(91, 220, 151)
     private val keyController = KeyController()
@@ -220,7 +220,7 @@ class PhoneAppActivity : Activity() {
         result.forEach { item ->
             root.addView(TextView(this).apply {
                 text = item.first + "\n" + item.second
-                setTextColor(text); textSize = 14f
+                setTextColor(foregroundColor); textSize = 14f
                 setPadding(dp(10), dp(8), dp(10), dp(8))
                 background = ColorDrawable(panel)
             }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
