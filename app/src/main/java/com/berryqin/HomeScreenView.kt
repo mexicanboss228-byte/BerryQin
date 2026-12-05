@@ -21,8 +21,8 @@ class HomeScreenView(
     context: Context,
     private val apps: List<AppEntry>,
     initialSelection: Int,
-    private val showLockPermissionBanner: Boolean,
-    private val onEnableLockPermission: () -> Unit,
+    private val setupPrompt: String?,
+    private val onSetupAction: () -> Unit,
     private val onOpen: (Int) -> Unit
 ) : LinearLayout(context) {
     private val backgroundColor = Color.rgb(8, 11, 16)
