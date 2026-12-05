@@ -29,6 +29,10 @@ class MainActivity : Activity() {
     private val entries = mutableListOf<AppEntry>()
     private val appRows = mutableListOf<TextView>()
     private lateinit var appScroll: android.widget.ScrollView
+    private val diagnosticMode = true
+    private lateinit var diagnosticLast: TextView
+    private lateinit var diagnosticLog: TextView
+    private val diagnosticEvents = mutableListOf<String>()
 
     private data class AppEntry(val title: String, val intent: Intent)
 
@@ -37,15 +41,81 @@ class MainActivity : Activity() {
         window.statusBarColor = screenBackground
         window.navigationBarColor = screenBackground
         loadApps()
-        render()
+        if (diagnosticMode) renderDiagnostic() else render()
     }
 
     override fun onResume() {
         super.onResume()
         if (::root.isInitialized) {
-            loadApps()
-            render()
+            if (diagnosticMode) renderDiagnostic() else {
+                loadApps()
+                render()
+            }
         }
+    }
+
+    private fun renderDiagnostic() {
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(14))
+            setBackgroundColor(screenBackground)
+            isFocusableInTouchMode = true
+        }
+        root.addView(TextView(this).apply {
+            text = "QINBERRY / ДИАГНОСТИКА"
+            setTextColor(blue)
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        root.addView(TextView(this).apply {
+            text = "Нажимай физические кнопки по одной. Здесь отображаются события, полученные Android."
+            setTextColor(muted)
+            textSize = 13f
+            setPadding(0, dp(12), 0, dp(18))
+        })
+        root.addView(TextView(this).apply {
+            text = "ПОСЛЕДНЯЯ КНОПКА"
+            setTextColor(muted)
+            textSize = 10f
+        })
+        diagnosticLast = TextView(this).apply {
+            text = "Пока нет нажатий"
+            setTextColor(green)
+            textSize = 20f
+            setPadding(0, dp(8), 0, dp(18))
+        }
+        root.addView(diagnosticLast)
+        root.addView(TextView(this).apply {
+            text = "ЖУРНАЛ СОБЫТИЙ"
+            setTextColor(muted)
+            textSize = 10f
+        })
+        diagnosticLog = TextView(this).apply {
+            text = "Ожидаю нажатия…"
+            setTextColor(white)
+            textSize = 13f
+            setPadding(0, dp(8), 0, dp(12))
+        }
+        root.addView(diagnosticLog)
+        root.addView(TextView(this).apply {
+            text = "Проверь: джойстик во все стороны и OK, обе верхние кнопки, вызов, отбой, 0–9, * и #."
+            setTextColor(muted)
+            textSize = 12f
+            setPadding(0, dp(12), 0, 0)
+        })
+        setContentView(root)
+        root.requestFocus()
+    }
+
+    private fun recordKey(action: String, keyCode: Int, event: KeyEvent?): Boolean {
+        val keyName = KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_")
+        val scan = event?.scanCode ?: 0
+        val line = "$action  $keyName  (код $keyCode, scan $scan)"
+        diagnosticLast.text = "$keyName\nКод: $keyCode   Scan: $scan"
+        diagnosticEvents.add(0, line)
+        if (diagnosticEvents.size > 12) diagnosticEvents.removeAt(diagnosticEvents.lastIndex)
+        diagnosticLog.text = diagnosticEvents.joinToString("\n")
+        return true
     }
 
     private fun loadApps() {
@@ -196,6 +266,7 @@ class MainActivity : Activity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (diagnosticMode) return recordKey("DOWN", keyCode, event)
         when (keyCode) {
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 if (entries.isNotEmpty()) selected = (selected + 1).coerceAtMost(entries.lastIndex)
@@ -213,6 +284,11 @@ class MainActivity : Activity() {
             }
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (diagnosticMode) return recordKey("UP", keyCode, event)
+        return super.onKeyUp(keyCode, event)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
