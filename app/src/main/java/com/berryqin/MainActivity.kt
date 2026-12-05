@@ -49,7 +49,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_SHOW_HOME, false)) {
+        if (intent.getBooleanExtra(EXTRA_OPEN_CONTACTS, false)) {\n            lockState.setLocked(false)\n            openContacts()\n            return\n        }\n        if (intent.getBooleanExtra(EXTRA_SHOW_HOME, false)) {
             lockState.setLocked(false)
             screen = Screen.HOME
             reloadApps()
@@ -505,7 +505,7 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_HOME_ROLE = 43
-        const val EXTRA_SHOW_HOME = "com.berryqin.extra.SHOW_HOME"
+        const val EXTRA_SHOW_HOME = "com.berryqin.extra.SHOW_HOME"\n        const val EXTRA_OPEN_CONTACTS = "com.berryqin.extra.OPEN_CONTACTS"
         private const val REQUEST_CALL_PERMISSION = 41
         private const val REQUEST_CONTACTS_PERMISSION = 42
         private const val MAX_PHONE_LENGTH = 32
