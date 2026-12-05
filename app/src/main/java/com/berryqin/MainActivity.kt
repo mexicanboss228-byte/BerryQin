@@ -61,7 +61,10 @@ class MainActivity : Activity() {
         applyDarkWindow()
         val screenOffFilter = IntentFilter(Intent.ACTION_SCREEN_OFF)
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenOffReceiver, screenOffFilter, Context.RECEIVER_NOT_EXPORTED)
-        else @Suppress("DEPRECATION") registerReceiver(screenOffReceiver, screenOffFilter)
+        else {
+            @Suppress("DEPRECATION")
+            registerReceiver(screenOffReceiver, screenOffFilter)
+        }
         loadApps()
         renderHome()
     }
