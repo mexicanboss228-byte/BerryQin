@@ -24,6 +24,10 @@ class LockOverlayService : Service() {
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
+                Intent.ACTION_CLOSE_SYSTEM_DIALOGS -> {
+                    val reason = intent.getStringExtra("reason") ?: "без причины"
+                    lockState.setLastSystemCloseReason(reason)
+                }
                 Intent.ACTION_SCREEN_OFF -> lockState.setLocked(true)
                 Intent.ACTION_SCREEN_ON -> {
                     if (lockState.isLocked()) launchLockScreen()
@@ -41,6 +45,7 @@ class LockOverlayService : Service() {
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
         }
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(screenReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
