@@ -98,10 +98,11 @@ class MainActivity : Activity() {
     }
 
     private fun isQinBerryDefaultHome(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
-        val roleManager = getSystemService(RoleManager::class.java) ?: return false
-        if (roleManager.isRoleAvailable(RoleManager.ROLE_HOME)) {
-            return roleManager.isRoleHeld(RoleManager.ROLE_HOME)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val roleManager = getSystemService(RoleManager::class.java)
+            if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_HOME)) {
+                return roleManager.isRoleHeld(RoleManager.ROLE_HOME)
+            }
         }
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         val resolved = packageManager.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
