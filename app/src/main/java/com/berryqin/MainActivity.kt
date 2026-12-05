@@ -28,6 +28,7 @@ class MainActivity : Activity() {
     private var selected = 0
     private val entries = mutableListOf<AppEntry>()
     private val appRows = mutableListOf<TextView>()
+    private lateinit var appScroll: android.widget.ScrollView
 
     private data class AppEntry(val title: String, val intent: Intent)
 
@@ -122,11 +123,12 @@ class MainActivity : Activity() {
 
         appRows.clear()
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val scroll = android.widget.ScrollView(this).apply {
+        appScroll = android.widget.ScrollView(this).apply {
             isFillViewport = true
+            isSmoothScrollingEnabled = true
             addView(list)
         }
-        root.addView(scroll, LinearLayout.LayoutParams(
+        root.addView(appScroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
@@ -167,6 +169,19 @@ class MainActivity : Activity() {
             row.text = (if (index == selected) "›  " else "   ") + entry.title
             row.setTextColor(if (index == selected) white else muted)
             row.setBackgroundColor(if (index == selected) panel else screenBackground)
+        }
+        if (selected in appRows.indices) {
+            val row = appRows[selected]
+            appScroll.post {
+                val rowTop = row.top
+                val rowBottom = row.bottom
+                val visibleTop = appScroll.scrollY
+                val visibleBottom = visibleTop + appScroll.height
+                when {
+                    rowTop < visibleTop -> appScroll.smoothScrollTo(0, rowTop)
+                    rowBottom > visibleBottom -> appScroll.smoothScrollTo(0, rowBottom - appScroll.height)
+                }
+            }
         }
     }
 
