@@ -2,18 +2,13 @@ package com.berryqin
 
 import android.Manifest
 import android.app.Activity
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Build
 import android.provider.Settings
 import android.view.KeyEvent
-import android.view.View
 import android.widget.Toast
 
 class MainActivity : Activity() {
