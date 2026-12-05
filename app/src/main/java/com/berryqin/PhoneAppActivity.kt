@@ -68,7 +68,12 @@ class PhoneAppActivity : Activity() {
         window.navigationBarColor = Color.rgb(4, 6, 10)
         val incoming = intent?.data
         if (intent?.action == Intent.ACTION_SENDTO && incoming != null) {
-            renderCompose(incoming.schemeSpecificPart.orEmpty())
+            if (incoming.scheme == "mms" || incoming.scheme == "mmsto") {
+                Toast.makeText(this, "MMS пока не поддерживаются", Toast.LENGTH_LONG).show()
+                renderMenu()
+            } else {
+                renderCompose(incoming.schemeSpecificPart.orEmpty())
+            }
         } else {
             renderMenu()
         }
