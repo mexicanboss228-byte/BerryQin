@@ -10,6 +10,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Build
+import android.provider.Settings
 import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
@@ -29,22 +31,13 @@ class MainActivity : Activity() {
     private var homeView: HomeScreenView? = null
     private var phoneView: PhoneScreenView? = null
 
-    private val screenOffReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == Intent.ACTION_SCREEN_OFF) {
-                lockState.setLocked(true)
-                screen = Screen.LOCKED
-            }
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         appRepository = AppRepository(packageManager)
         lockState = LockStateStore(this)
         applyDarkWindow()
-        registerScreenOffReceiver()
         reloadApps()
+        startLockServiceWhenAllowed()
 
         if (lockState.isLocked()) renderLock() else renderHome()
     }
@@ -52,6 +45,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         applyDarkWindow()
+        startLockServiceWhenAllowed()
         if (lockState.isLocked()) {
             renderLock()
         } else if (screen == Screen.HOME) {
@@ -61,21 +55,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        try {
-            unregisterReceiver(screenOffReceiver)
-        } catch (_: IllegalArgumentException) {
-        }
         super.onDestroy()
-    }
-
-    private fun registerScreenOffReceiver() {
-        val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(screenOffReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            registerReceiver(screenOffReceiver, filter)
-        }
     }
 
     private fun applyDarkWindow() {
@@ -86,6 +66,37 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility = 0
     }
 
+    private fun startLockServiceWhenAllowed() {
+        if (!Settings.canDrawOverlays(this)) return
+        lockState.setLockServiceEnabled(true)
+        val serviceIntent = Intent(this, LockOverlayService::class.java)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(serviceIntent)
+            } else {
+                startService(serviceIntent)
+            }
+        } catch (_: Exception) {
+            // The home screen remains usable even if the device vendor blocks background services.
+        }
+    }
+
+    private fun requestOverlayPermission() {
+        if (Settings.canDrawOverlays(this)) {
+            startLockServiceWhenAllowed()
+            return
+        }
+        try {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName")
+            )
+            startActivity(intent)
+        } catch (_: Exception) {
+            Toast.makeText(this, "Откройте настройки специальных разрешений и разрешите QinBerry показывать поверх других окон", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun reloadApps() {
         apps = appRepository.loadLauncherApps()
         selected = selected.coerceIn(0, (apps.size - 1).coerceAtLeast(0))
@@ -93,10 +104,17 @@ class MainActivity : Activity() {
 
     private fun renderHome() {
         screen = Screen.HOME
-        val view = HomeScreenView(this, apps, selected) { index ->
-            selected = index
-            openSelectedApp()
-        }
+        val view = HomeScreenView(
+            context = this,
+            apps = apps,
+            initialSelection = selected,
+            showLockPermissionBanner = !Settings.canDrawOverlays(this),
+            onEnableLockPermission = { requestOverlayPermission() },
+            onOpen = { index ->
+                selected = index
+                openSelectedApp()
+            }
+        )
         homeView = view
         phoneView = null
         setContentView(view)
