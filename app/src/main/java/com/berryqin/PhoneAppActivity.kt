@@ -107,7 +107,7 @@ class PhoneAppActivity : Activity() {
         selected = selected.coerceIn(0, rows.lastIndex)
         rows.forEachIndexed { i, row ->
             row.background = ColorDrawable(if (i == selected) active else panel)
-            row.setTextColor(if (i == selected) text else muted)
+            row.setTextColor(if (i == selected) foregroundColor else muted)
         }
     }
 
@@ -285,7 +285,7 @@ class PhoneAppActivity : Activity() {
         base("НАБОР НОМЕРА")
         val display = TextView(this).apply {
             text = number.ifBlank { "Введите номер" }
-            textSize = 27f; setTextColor(text); gravity = Gravity.CENTER
+            textSize = 27f; setTextColor(foregroundColor); gravity = Gravity.CENTER
         }
         root.addView(display, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(Button(this).apply {
