@@ -3,6 +3,9 @@ package com.berryqin
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
@@ -32,12 +35,19 @@ class MainActivity : Activity() {
     private val blue = Color.rgb(57, 169, 255)
     private val green = Color.rgb(91, 220, 151)
 
-    private enum class Screen { HOME, PHONE }
+    private enum class Screen { HOME, PHONE, LOCKED }
     private var screen = Screen.HOME
     private lateinit var root: LinearLayout
     private lateinit var numberView: TextView
     private val entries = mutableListOf<AppEntry>()
     private val appTiles = mutableListOf<View>()
+    private lateinit var appScroll: ScrollView
+    private var locked = false
+    private val screenOffReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_OFF) locked = true
+        }
+    }
     private var selected = 0
     private var phoneNumber = ""
 
@@ -46,14 +56,22 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyDarkWindow()
+        registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
         loadApps()
         renderHome()
+    }
+
+    override fun onDestroy() {
+        try { unregisterReceiver(screenOffReceiver) } catch (_: Exception) {}
+        super.onDestroy()
     }
 
     override fun onResume() {
         super.onResume()
         applyDarkWindow()
-        if (screen == Screen.HOME) {
+        if (locked) {
+            renderLock()
+        } else if (screen == Screen.HOME) {
             loadApps()
             renderHome()
         }
@@ -115,7 +133,7 @@ class MainActivity : Activity() {
             textSize = 12f
             setPadding(0, 0, 0, dp(10))
         })
-        val scroll = ScrollView(this).apply { isFillViewport = true }
+        appScroll = ScrollView(this).apply { isFillViewport = true }
         val grid = GridLayout(this).apply {
             columnCount = 3
             alignmentMode = GridLayout.ALIGN_BOUNDS
@@ -154,8 +172,8 @@ class MainActivity : Activity() {
             grid.addView(tile, params)
             appTiles.add(tile)
         }
-        scroll.addView(grid)
-        root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        appScroll.addView(grid)
+        root.addView(appScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(TextView(this).apply {
             text = "← ↑ ↓ →  НАВИГАЦИЯ     OK  ОТКРЫТЬ     CALL  ТЕЛЕФОН"
             setTextColor(green)
@@ -172,7 +190,14 @@ class MainActivity : Activity() {
             val label = (tile as LinearLayout).getChildAt(1) as TextView
             label.setTextColor(if (index == selected) white else muted)
         }
-        appTiles.getOrNull(selected)?.requestFocus()
+        appTiles.getOrNull(selected)?.let { tile ->
+            appScroll.post {
+                val top = tile.top
+                val bottom = top + tile.height
+                if (top < appScroll.scrollY) appScroll.smoothScrollTo(0, top)
+                else if (bottom > appScroll.scrollY + appScroll.height) appScroll.smoothScrollTo(0, bottom - appScroll.height)
+            }
+        }
     }
 
     private fun openSelectedApp() {
@@ -197,36 +222,41 @@ class MainActivity : Activity() {
             setPadding(0, dp(12), 0, dp(18))
         }
         root.addView(numberView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(68)))
-        val dialGrid = GridLayout(this).apply {
-            columnCount = 3
-            rowCount = 4
-            alignmentMode = GridLayout.ALIGN_BOUNDS
-        }
-        val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#")
-        keys.forEachIndexed { index, key ->
-            val cell = TextView(this).apply {
-                text = key
-                setTextColor(white)
-                textSize = 30f
-                gravity = Gravity.CENTER
-                background = ColorDrawable(panel)
-            }
-            val params = GridLayout.LayoutParams().apply {
-                width = 0
-                height = dp(67)
-                columnSpec = GridLayout.spec(index % 3, 1f)
-                rowSpec = GridLayout.spec(index / 3)
-                setMargins(dp(4), dp(4), dp(4), dp(4))
-            }
-            dialGrid.addView(cell, params)
-        }
-        root.addView(dialGrid, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(View(this), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(TextView(this).apply {
             text = "CALL  —  ВЫЗОВ       BACK  —  УДАЛИТЬ"
             setTextColor(green)
             textSize = 11f
             gravity = Gravity.CENTER
             setPadding(0, dp(8), 0, dp(4))
+        })
+        setContentView(root)
+        root.requestFocus()
+    }
+
+    private fun renderLock() {
+        screen = Screen.LOCKED
+        createBase("ЗАБЛОКИРОВАНО")
+        root.gravity = Gravity.CENTER
+        root.addView(TextView(this).apply {
+            text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+            setTextColor(white)
+            textSize = 52f
+            gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(90)))
+        root.addView(TextView(this).apply {
+            text = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date())
+            setTextColor(muted)
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(36))
+        })
+        root.addView(TextView(this).apply {
+            text = "НАЖМИТЕ  *  ДЛЯ РАЗБЛОКИРОВКИ"
+            setTextColor(green)
+            textSize = 13f
+            gravity = Gravity.CENTER
         })
         setContentView(root)
         root.requestFocus()
@@ -256,6 +286,14 @@ class MainActivity : Activity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (locked || screen == Screen.LOCKED) {
+            if (keyCode == KeyEvent.KEYCODE_STAR) {
+                locked = false
+                loadApps()
+                renderHome()
+            }
+            return true
+        }
         if (screen == Screen.PHONE) {
             when (keyCode) {
                 KeyEvent.KEYCODE_BACK -> {
