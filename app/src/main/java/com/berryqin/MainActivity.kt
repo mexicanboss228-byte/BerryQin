@@ -170,9 +170,11 @@ class MainActivity : Activity() {
         phoneView = null
         val view = ContactsScreenView(this, contacts, selectedContact) { index ->
             selectedContact = index
-            val contact = contacts.getOrNull(index) ?: return@ContactsScreenView
-            phoneNumber = contact.phoneNumber
-            renderPhone()
+            val contact = contacts.getOrNull(index)
+            if (contact != null) {
+                phoneNumber = contact.phoneNumber
+                renderPhone()
+            }
         }
         contactsView = view
         setContentView(view)
