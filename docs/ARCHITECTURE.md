@@ -26,6 +26,8 @@
 
 ## Lock screen permission
 
+The launcher checks the Android **Home** role and prompts the user to make QinBerry the default HOME handler when needed. MainActivity uses `singleTask` so HOME intents reuse one launcher instance.
+
 The launcher asks the user to grant **Display over other apps** through Android's special-app-access screen. QinBerry uses this permission for the documented background-activity-launch exemption needed to bring its lock activity to the foreground after a screen wake. A foreground service registers for screen-off and screen-on events and posts an ongoing notification.
 
 The custom lock activity uses `showWhenLocked` and `turnScreenOn`. Pressing `*` asks Android to dismiss the system keyguard through `KeyguardManager.requestDismissKeyguard`. If the device has a secure PIN, pattern, password, or biometric requirement, Android still requires that authentication; QinBerry does not bypass device security.
@@ -34,4 +36,4 @@ The service is restarted after reboot only when the user has previously enabled 
 
 ## Automated checks
 
-GitHub Actions runs `testDebugUnitTest` before `assembleDebug`. Unit tests cover key-code mapping and grid navigation, including the incomplete final row and selection boundaries.
+GitHub Actions runs `testDebugUnitTest` before `assembleDebug`. Unit tests cover key-code mapping, grid navigation (including the incomplete final row and selection boundaries), and BACK routing so the launcher root cannot finish and reveal the stock Home screen.
