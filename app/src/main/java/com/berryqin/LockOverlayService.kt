@@ -28,8 +28,12 @@ class LockOverlayService : Service() {
                     val reason = intent.getStringExtra("reason") ?: "без причины"
                     lockState.setLastSystemCloseReason(reason)
                 }
-                Intent.ACTION_SCREEN_OFF -> lockState.setLocked(true)
+                Intent.ACTION_SCREEN_OFF -> {
+                    lockState.setLastScreenPowerEvent("SCREEN_OFF")
+                    lockState.setLocked(true)
+                }
                 Intent.ACTION_SCREEN_ON -> {
+                    lockState.setLastScreenPowerEvent("SCREEN_ON")
                     if (lockState.isLocked()) launchLockScreen()
                 }
             }
