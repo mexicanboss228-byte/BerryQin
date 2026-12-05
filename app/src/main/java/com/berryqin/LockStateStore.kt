@@ -23,4 +23,14 @@ class LockStateStore(context: Context) {
 
     fun getLastSystemCloseReason(): String =
         preferences.getString("last_system_close_reason", "ещё не зафиксировано") ?: "ещё не зафиксировано"
+
+    fun setLastScreenPowerEvent(event: String) {
+        preferences.edit().putString("last_screen_power_event", event).apply()
+    }
+
+    fun getLastScreenPowerEvent(): String =
+        preferences.getString("last_screen_power_event", "ещё не зафиксировано") ?: "ещё не зафиксировано"
+
+    fun getDiagnostics(): String =
+        "Экран: ${getLastScreenPowerEvent()}\nСистемные окна: ${getLastSystemCloseReason()}"
 }
