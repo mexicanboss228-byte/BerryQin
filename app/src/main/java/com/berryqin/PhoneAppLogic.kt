@@ -37,4 +37,20 @@ object PhoneAppLogic {
         if (size <= 0) return 0
         return (current.coerceIn(0, size - 1) + delta).coerceIn(0, size - 1)
     }
+
+    /** Returns the smallest vertical scroll that makes the selected row visible. */
+    fun visibleScrollTarget(
+        currentScroll: Int,
+        viewportHeight: Int,
+        rowTop: Int,
+        rowBottom: Int
+    ): Int {
+        if (viewportHeight <= 0) return currentScroll.coerceAtLeast(0)
+        return when {
+            rowTop < currentScroll -> rowTop.coerceAtLeast(0)
+            rowBottom > currentScroll + viewportHeight ->
+                (rowBottom - viewportHeight).coerceAtLeast(0)
+            else -> currentScroll.coerceAtLeast(0)
+        }
+    }
 }

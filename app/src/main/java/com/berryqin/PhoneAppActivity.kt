@@ -177,12 +177,13 @@ class PhoneAppActivity : Activity() {
         listScroll?.post {
             val row = rows.getOrNull(selected) ?: return@post
             val scroll = listScroll ?: return@post
-            val visibleTop = scroll.scrollY
-            val visibleBottom = visibleTop + scroll.height
-            when {
-                row.top < visibleTop -> scroll.smoothScrollTo(0, row.top)
-                row.bottom > visibleBottom -> scroll.smoothScrollTo(0, row.bottom - scroll.height)
-            }
+            val target = PhoneAppLogic.visibleScrollTarget(
+                scroll.scrollY,
+                scroll.height,
+                row.top,
+                row.bottom
+            )
+            if (target != scroll.scrollY) scroll.smoothScrollTo(0, target)
         }
     }
 

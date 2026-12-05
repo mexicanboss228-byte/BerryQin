@@ -35,6 +35,21 @@ class PhoneAppLogicTest {
     }
 
     @Test
+    fun selectedRowAboveViewportScrollsUpToItsTop() {
+        assertEquals(20, PhoneAppLogic.visibleScrollTarget(100, 300, 20, 70))
+    }
+
+    @Test
+    fun selectedRowBelowViewportScrollsDownEnoughToShowItsBottom() {
+        assertEquals(900, PhoneAppLogic.visibleScrollTarget(500, 300, 1100, 1200))
+    }
+
+    @Test
+    fun visibleSelectedRowDoesNotMoveScrollPosition() {
+        assertEquals(500, PhoneAppLogic.visibleScrollTarget(500, 300, 600, 680))
+    }
+
+    @Test
     fun selectionMovementClampsAtBothEndsAndHandlesEmptyLists() {
         assertEquals(0, PhoneAppLogic.moveSelection(0, 0, 1))
         assertEquals(0, PhoneAppLogic.moveSelection(0, 5, -1))
