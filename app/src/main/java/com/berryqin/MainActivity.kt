@@ -13,12 +13,13 @@ import android.view.KeyEvent
 import android.widget.Toast
 
 class MainActivity : Activity() {
-    private enum class Screen { HOME, PHONE, CONTACTS, LOCKED }
+    private enum class Screen { HOME, PHONE, CONTACTS, SETTINGS, LOCKED }
 
     private var screen = Screen.HOME
     private var selected = 0
     private var phoneNumber = ""
     private var selectedContact = 0
+    private var selectedSetting = 0
 
     private val keyController = KeyController()
     private val gridNavigator = AppGridNavigator(columns = 3)
@@ -29,6 +30,7 @@ class MainActivity : Activity() {
     private var homeView: HomeScreenView? = null
     private var phoneView: PhoneScreenView? = null
     private var contactsView: ContactsScreenView? = null
+    private var settingsView: SettingsScreenView? = null
     private var contacts: List<ContactEntry> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,6 +65,8 @@ class MainActivity : Activity() {
         } else if (screen == Screen.HOME) {
             reloadApps()
             renderHome()
+        } else if (screen == Screen.SETTINGS) {
+            renderSettings()
         }
     }
 
@@ -171,6 +175,7 @@ class MainActivity : Activity() {
         homeView = view
         phoneView = null
         contactsView = null
+        settingsView = null
         setContentView(view)
         view.setSelection(selected)
         view.requestFocus()
@@ -182,6 +187,7 @@ class MainActivity : Activity() {
         phoneView = view
         homeView = null
         contactsView = null
+        settingsView = null
         setContentView(view)
         view.requestFocus()
     }
@@ -191,9 +197,90 @@ class MainActivity : Activity() {
         homeView = null
         phoneView = null
         contactsView = null
+        settingsView = null
         val view = LockScreenView(this)
         setContentView(view)
         view.requestFocus()
+    }
+
+    private fun renderSettings() {
+        screen = Screen.SETTINGS
+        homeView = null
+        phoneView = null
+        contactsView = null
+
+        val homeStatus = if (isQinBerryDefaultHome()) {
+            "QinBerry выбран домашним экраном"
+        } else {
+            "Сейчас домашним экраном может быть системный лаунчер"
+        }
+        val overlayStatus = if (Settings.canDrawOverlays(this)) {
+            "Разрешение выдано"
+        } else {
+            "Требуется разрешение Android"
+        }
+        val items = listOf(
+            "Домашний экран" to homeStatus,
+            "Экран блокировки" to overlayStatus,
+            "Проверить блокировку" to "Открыть экран QinBerry вручную"
+        )
+        val view = SettingsScreenView(this, items, selectedSetting) { index ->
+            selectedSetting = index
+            when (index) {
+                0 -> requestDefaultHomeRole()
+                1 -> requestOverlayPermission()
+                2 -> {
+                    lockState.setLocked(true)
+                    try {
+                        startActivity(Intent(this, LockScreenActivity::class.java))
+                    } catch (_: Exception) {
+                        renderLock()
+                    }
+                }
+            }
+        }
+        settingsView = view
+        setContentView(view)
+        view.setSelection(selectedSetting)
+        view.requestFocus()
+    }
+
+    private fun handleSettingsKey(action: KeyAction): Boolean {
+        when (action) {
+            KeyAction.BACK -> { renderHome(); return true }
+            KeyAction.UP -> {
+                selectedSetting = (selectedSetting - 1).coerceAtLeast(0)
+                settingsView?.setSelection(selectedSetting)
+                return true
+            }
+            KeyAction.DOWN -> {
+                selectedSetting = (selectedSetting + 1).coerceAtMost(2)
+                settingsView?.setSelection(selectedSetting)
+                return true
+            }
+            KeyAction.OK -> {
+                when (selectedSetting) {
+                    0 -> requestDefaultHomeRole()
+                    1 -> requestOverlayPermission()
+                    2 -> {
+                        lockState.setLocked(true)
+                        try { startActivity(Intent(this, LockScreenActivity::class.java)) }
+                        catch (_: Exception) { renderLock() }
+                    }
+                }
+                return true
+            }
+            else -> return true
+        }
+    }
+
+    private fun openManualLock() {
+        lockState.setLocked(true)
+        try {
+            startActivity(Intent(this, LockScreenActivity::class.java))
+        } catch (_: Exception) {
+            renderLock()
+        }
     }
 
     private fun openContacts() {
@@ -308,9 +395,11 @@ class MainActivity : Activity() {
             return true
         }
 
+        digitForHomeShortcut = command.digit
         when (screen) {
             Screen.PHONE -> return handlePhoneKey(command.action, command.digit)
             Screen.CONTACTS -> return handleContactsKey(command.action)
+            Screen.SETTINGS -> return handleSettingsKey(command.action)
             Screen.HOME -> return handleHomeKey(command.action)
             Screen.LOCKED -> return true
         }
@@ -356,6 +445,8 @@ class MainActivity : Activity() {
         }
     }
 
+    private var digitForHomeShortcut: Char? = null
+
     private fun handleHomeKey(action: KeyAction): Boolean {
         when (action) {
             // The launcher is the root screen. BACK must never finish it or reveal stock Home.
@@ -369,7 +460,11 @@ class MainActivity : Activity() {
                 openContacts()
                 return true
             }
-            KeyAction.DIGIT, KeyAction.STAR -> return true
+            KeyAction.DIGIT -> {
+                if (digitForHomeShortcut == '0') renderSettings()
+                return true
+            }
+            KeyAction.STAR -> { openManualLock(); return true }
             KeyAction.LEFT, KeyAction.RIGHT, KeyAction.UP, KeyAction.DOWN -> {
                 selected = gridNavigator.move(selected, apps.size, action)
                 homeView?.setSelection(selected)
@@ -388,7 +483,7 @@ class MainActivity : Activity() {
         when (screen) {
             Screen.HOME, Screen.LOCKED -> Unit
             Screen.PHONE -> handlePhoneKey(KeyAction.BACK, null)
-            Screen.CONTACTS -> renderHome()
+            Screen.CONTACTS, Screen.SETTINGS -> renderHome()
         }
     }
 
