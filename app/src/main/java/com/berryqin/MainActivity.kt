@@ -100,8 +100,12 @@ class MainActivity : Activity() {
     private fun isQinBerryDefaultHome(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
         val roleManager = getSystemService(RoleManager::class.java) ?: return false
-        return roleManager.isRoleAvailable(RoleManager.ROLE_HOME) &&
-            roleManager.isRoleHeld(RoleManager.ROLE_HOME)
+        if (roleManager.isRoleAvailable(RoleManager.ROLE_HOME)) {
+            return roleManager.isRoleHeld(RoleManager.ROLE_HOME)
+        }
+        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val resolved = packageManager.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+        return resolved?.activityInfo?.packageName == packageName
     }
 
     private fun getHomeSetupPrompt(): String? {
@@ -395,12 +399,11 @@ class MainActivity : Activity() {
             return true
         }
 
-        digitForHomeShortcut = command.digit
         when (screen) {
             Screen.PHONE -> return handlePhoneKey(command.action, command.digit)
             Screen.CONTACTS -> return handleContactsKey(command.action)
             Screen.SETTINGS -> return handleSettingsKey(command.action)
-            Screen.HOME -> return handleHomeKey(command.action)
+            Screen.HOME -> return handleHomeKey(command.action, command.digit)
             Screen.LOCKED -> return true
         }
     }
@@ -445,9 +448,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private var digitForHomeShortcut: Char? = null
-
-    private fun handleHomeKey(action: KeyAction): Boolean {
+    private fun handleHomeKey(action: KeyAction, digit: Char?): Boolean {
         when (action) {
             // The launcher is the root screen. BACK must never finish it or reveal stock Home.
             KeyAction.BACK -> return true
@@ -461,7 +462,7 @@ class MainActivity : Activity() {
                 return true
             }
             KeyAction.DIGIT -> {
-                if (digitForHomeShortcut == '0') renderSettings()
+                if (digit == '0') renderSettings()
                 return true
             }
             KeyAction.STAR -> { openManualLock(); return true }
