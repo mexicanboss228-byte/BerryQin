@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private var selected = 0
     private val entries = mutableListOf<AppEntry>()
+    private val appRows = mutableListOf<TextView>()
 
     private data class AppEntry(val title: String, val intent: Intent)
 
@@ -119,6 +120,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(18), 0, dp(8))
         })
 
+        appRows.clear()
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = android.widget.ScrollView(this).apply {
             isFillViewport = true
@@ -135,8 +137,10 @@ class MainActivity : Activity() {
                 setTextColor(if (index == selected) white else muted)
                 setPadding(dp(12), dp(13), dp(12), dp(13))
                 setBackgroundColor(if (index == selected) panel else screenBackground)
+                appRows.add(this)
                 setOnClickListener {
                     selected = index
+                    updateSelection()
                     launchSelected()
                 }
             }
@@ -157,6 +161,15 @@ class MainActivity : Activity() {
         root.requestFocus()
     }
 
+    private fun updateSelection() {
+        appRows.forEachIndexed { index, row ->
+            val entry = entries[index]
+            row.text = (if (index == selected) "›  " else "   ") + entry.title
+            row.setTextColor(if (index == selected) white else muted)
+            row.setBackgroundColor(if (index == selected) panel else screenBackground)
+        }
+    }
+
     private fun launchSelected() {
         if (entries.isEmpty()) return
         try {
@@ -171,12 +184,12 @@ class MainActivity : Activity() {
         when (keyCode) {
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 if (entries.isNotEmpty()) selected = (selected + 1).coerceAtMost(entries.lastIndex)
-                render()
+                updateSelection()
                 return true
             }
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_LEFT -> {
                 selected = (selected - 1).coerceAtLeast(0)
-                render()
+                updateSelection()
                 return true
             }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
