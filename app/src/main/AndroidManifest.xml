@@ -33,6 +33,11 @@
         </activity>
 
         <activity
+            android:name=".PhoneAppActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
+
+        <activity
             android:name=".LockScreenActivity"
             android:excludeFromRecents="true"
             android:exported="false"
