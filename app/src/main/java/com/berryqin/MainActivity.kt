@@ -12,23 +12,28 @@ import android.view.KeyEvent
 import android.widget.Toast
 
 class MainActivity : Activity() {
-    private enum class Screen { HOME, PHONE, LOCKED }
+    private enum class Screen { HOME, PHONE, CONTACTS, LOCKED }
 
     private var screen = Screen.HOME
     private var selected = 0
     private var phoneNumber = ""
+    private var selectedContact = 0
 
     private val keyController = KeyController()
     private val gridNavigator = AppGridNavigator(columns = 3)
     private lateinit var appRepository: AppRepository
+    private lateinit var contactsRepository: ContactsRepository
     private lateinit var lockState: LockStateStore
     private var apps: List<AppEntry> = emptyList()
     private var homeView: HomeScreenView? = null
     private var phoneView: PhoneScreenView? = null
+    private var contactsView: ContactsScreenView? = null
+    private var contacts: List<ContactEntry> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         appRepository = AppRepository(packageManager)
+        contactsRepository = ContactsRepository(contentResolver)
         lockState = LockStateStore(this)
         applyDarkWindow()
         reloadApps()
@@ -112,6 +117,7 @@ class MainActivity : Activity() {
         )
         homeView = view
         phoneView = null
+        contactsView = null
         setContentView(view)
         view.setSelection(selected)
         view.requestFocus()
@@ -122,6 +128,7 @@ class MainActivity : Activity() {
         val view = PhoneScreenView(this, phoneNumber)
         phoneView = view
         homeView = null
+        contactsView = null
         setContentView(view)
         view.requestFocus()
     }
@@ -130,9 +137,61 @@ class MainActivity : Activity() {
         screen = Screen.LOCKED
         homeView = null
         phoneView = null
+        contactsView = null
         val view = LockScreenView(this)
         setContentView(view)
         view.requestFocus()
+    }
+
+    private fun openContacts() {
+        if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), REQUEST_CONTACTS_PERMISSION)
+            return
+        }
+        contacts = contactsRepository.loadPhoneContacts()
+        selectedContact = selectedContact.coerceIn(0, (contacts.size - 1).coerceAtLeast(0))
+        renderContacts()
+    }
+
+    private fun renderContacts() {
+        screen = Screen.CONTACTS
+        homeView = null
+        phoneView = null
+        val view = ContactsScreenView(this, contacts, selectedContact) { index ->
+            selectedContact = index
+            val contact = contacts.getOrNull(index) ?: return@ContactsScreenView
+            phoneNumber = contact.phoneNumber
+            renderPhone()
+        }
+        contactsView = view
+        setContentView(view)
+        view.setSelection(selectedContact)
+        view.requestFocus()
+    }
+
+    private fun selectContactForCall(callImmediately: Boolean) {
+        val contact = contacts.getOrNull(selectedContact) ?: return
+        phoneNumber = contact.phoneNumber
+        if (callImmediately) makeCall() else renderPhone()
+    }
+
+    private fun handleContactsKey(action: KeyAction): Boolean {
+        when (action) {
+            KeyAction.BACK -> { renderHome(); return true }
+            KeyAction.UP -> {
+                selectedContact = (selectedContact - 1).coerceAtLeast(0)
+                contactsView?.setSelection(selectedContact)
+                return true
+            }
+            KeyAction.DOWN -> {
+                selectedContact = (selectedContact + 1).coerceAtMost((contacts.size - 1).coerceAtLeast(0))
+                contactsView?.setSelection(selectedContact)
+                return true
+            }
+            KeyAction.OK -> { selectContactForCall(false); return true }
+            KeyAction.CALL -> { selectContactForCall(true); return true }
+            else -> return true
+        }
     }
 
     private fun updatePhoneNumber() {
@@ -168,6 +227,12 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_CONTACTS_PERMISSION && grantResults.isNotEmpty() &&
+            grantResults[0] == PackageManager.PERMISSION_GRANTED
+        ) {
+            openContacts()
+            return
+        }
         if (requestCode == REQUEST_CALL_PERMISSION &&
             grantResults.isNotEmpty() &&
             grantResults[0] == PackageManager.PERMISSION_GRANTED
@@ -190,6 +255,7 @@ class MainActivity : Activity() {
 
         when (screen) {
             Screen.PHONE -> return handlePhoneKey(command.action, command.digit)
+            Screen.CONTACTS -> return handleContactsKey(command.action)
             Screen.HOME -> return handleHomeKey(command.action)
             Screen.LOCKED -> return true
         }
@@ -243,6 +309,11 @@ class MainActivity : Activity() {
                 renderPhone()
                 return true
             }
+            KeyAction.POUND -> {
+                openContacts()
+                return true
+            }
+            KeyAction.DIGIT, KeyAction.STAR -> return true
             KeyAction.LEFT, KeyAction.RIGHT, KeyAction.UP, KeyAction.DOWN -> {
                 selected = gridNavigator.move(selected, apps.size, action)
                 homeView?.setSelection(selected)
@@ -258,6 +329,7 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_CALL_PERMISSION = 41
+        private const val REQUEST_CONTACTS_PERMISSION = 42
         private const val MAX_PHONE_LENGTH = 32
     }
 }
