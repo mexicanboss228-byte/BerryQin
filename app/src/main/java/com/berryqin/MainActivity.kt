@@ -22,6 +22,7 @@ class MainActivity : Activity() {
     private var selectedSetting = 0
 
     private val keyController = KeyController()
+    private val backNavigation = BackNavigationPolicy()
     private val gridNavigator = AppGridNavigator(columns = 3)
     private lateinit var appRepository: AppRepository
     private lateinit var contactsRepository: ContactsRepository
@@ -393,6 +394,8 @@ class MainActivity : Activity() {
             return true
         }
 
+        if (command.action == KeyAction.BACK) return handleBackNavigation()
+
         when (screen) {
             Screen.PHONE -> return handlePhoneKey(command.action, command.digit)
             Screen.CONTACTS -> return handleContactsKey(command.action)
@@ -400,6 +403,28 @@ class MainActivity : Activity() {
             Screen.HOME -> return handleHomeKey(command.action, command.digit)
             Screen.LOCKED -> return true
         }
+    }
+
+    private fun handleBackNavigation(): Boolean {
+        val page = when (screen) {
+            Screen.HOME -> ShellPage.HOME
+            Screen.PHONE -> ShellPage.PHONE
+            Screen.CONTACTS -> ShellPage.CONTACTS
+            Screen.SETTINGS -> ShellPage.SETTINGS
+            Screen.LOCKED -> ShellPage.LOCKED
+        }
+        when (backNavigation.resolve(page, phoneNumber.isNotEmpty())) {
+            BackAction.STAY -> Unit
+            BackAction.GO_HOME -> {
+                if (screen == Screen.PHONE) phoneNumber = ""
+                renderHome()
+            }
+            BackAction.DELETE_LAST_DIGIT -> {
+                phoneNumber = phoneNumber.dropLast(1)
+                updatePhoneNumber()
+            }
+        }
+        return true
     }
 
     private fun handlePhoneKey(action: KeyAction, digit: Char?): Boolean {
@@ -475,11 +500,7 @@ class MainActivity : Activity() {
 
     @Deprecated("Handled by the QinBerry screen router")
     override fun onBackPressed() {
-        when (screen) {
-            Screen.HOME, Screen.LOCKED -> Unit
-            Screen.PHONE -> handlePhoneKey(KeyAction.BACK, null)
-            Screen.CONTACTS, Screen.SETTINGS -> renderHome()
-        }
+        handleBackNavigation()
     }
 
     companion object {
